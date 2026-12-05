@@ -94,7 +94,6 @@ details.how li{margin:4px 0}
     <ul class="priv">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>파일은 업로드되지 않습니다. 모든 분석은 이 브라우저 안에서만 이루어지고, 이 페이지는 글꼴까지 모두 내장하고 있어 외부로 요청을 보내지 않습니다. 페이지를 연 뒤 인터넷을 끊어도 동작합니다.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>결과 요약만 이 브라우저의 저장소(IndexedDB)에 남으며, 언제든 삭제할 수 있습니다. 연뮤덕 정산을 켠 경우에만 올해 직접 쓴 트윗 글을 함께 저장합니다. 원본 아카이브는 저장하지 않습니다.</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16v10H8l-4 4z"/></svg><span>DM은 대화 상대별 메시지 개수만 셉니다. 메시지 내용은 읽지 않습니다.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 5h14v14H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span>한국어 트윗에 맞춰 만들었습니다. 다른 언어로 쓴 트윗이 많으면 '많이 쓴 단어'와 연뮤덕 정산이 정확하지 않을 수 있습니다.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>X(트위터)와 관계없는 개인 프로젝트입니다. X가 만들거나 승인한 서비스가 아닙니다.</span></li>
     </ul>
@@ -358,10 +357,10 @@ async function entryBlob(file, method, comp, lho) {
   throw new Error('지원하지 않는 압축 방식입니다 (' + method + ')');
 }
 const base = p => p.split('/').pop();
-const KIND = [['tweets', /^tweets?(-part\d+)?\.js$/], ['likes', /^like(-part\d+)?\.js$/], ['dms', /^direct-messages(-part\d+)?\.js$/], ['dmg', /^direct-messages-group(-part\d+)?\.js$/], ['account', /^account\.js$/], ['manifest', /^manifest\.js$/], ['profile', /^profile\.js$/]];
+const KIND = [['tweets', /^tweets?(-part\d+)?\.js$/], ['likes', /^like(-part\d+)?\.js$/], ['account', /^account\.js$/], ['manifest', /^manifest\.js$/], ['profile', /^profile\.js$/]];
 const parseYTD = t => JSON.parse(t.slice(t.indexOf('=') + 1).trim().replace(/;\s*$/, ''));
 async function collect(files) {
-  const found = { tweets: [], likes: [], dms: [], dmg: [], account: [], manifest: [], profile: [], media: [] };
+  const found = { tweets: [], likes: [], account: [], manifest: [], profile: [], media: [] };
   for (const f of files) {
     const path = f.webkitRelativePath || f.name;
     const list = /\.zip$/i.test(f.name) ? await zipEntries(f) : [{ path, size: f.size, blob: async () => f }];
@@ -492,21 +491,6 @@ async function analyze(found) {
   let likesY = 0, likesAll = 0;
   for (const o of await readJS(found.likes, '좋아요')) { const id = o.like?.tweetId; if (!id) continue; likesAll++; if (inY(snow(id))) likesY++; }
   progress(.8);
-  let dm = null;
-  if (found.dms.length || found.dmg.length) {
-    status('DM 개수 세는 중… (내용은 읽지 않습니다)'); await tick();
-    const per = new Map(); let sent = 0, recv = 0, gMsgs = 0; const gConvs = new Set();
-    for (const o of await readJS(found.dms, 'DM')) {
-      const c = o.dmConversation; if (!c) continue;
-      const partner = String(c.conversationId || '').split('-').find(x => x && x !== me.id) || me.id;
-      for (const m of c.messages || []) { const mc = m.messageCreate; if (!mc || !inY(Date.parse(mc.createdAt))) continue; const mine = mc.senderId === me.id; mine ? sent++ : recv++; const p = per.get(partner) || { id: partner, n: 0 }; p.n++; per.set(partner, p); }
-    }
-    for (const o of await readJS(found.dmg, '그룹 DM')) {
-      const c = o.dmConversation; if (!c) continue;
-      for (const m of c.messages || []) { const mc = m.messageCreate; if (!mc || !inY(Date.parse(mc.createdAt))) continue; gMsgs++; gConvs.add(c.conversationId); mc.senderId === me.id ? sent++ : recv++; }
-    }
-    dm = { sent, recv, groupMsgs: gMsgs, groupConvs: gConvs.size, top: [...per.values()].sort((a, b) => b.n - a.n).slice(0, 5).map(p => ({ id: p.id, h: names.get(p.id) || null, n: p.n })) };
-  }
   progress(.95);
   return {
     v: 2, year: YEAR, me, avatar, start, end, gen, counts: C, months, heat, peakHour: hourTot.indexOf(Math.max(...hourTot)), peakDow: dowTot.indexOf(Math.max(...dowTot)), hourTot,
@@ -515,7 +499,7 @@ async function analyze(found) {
     peopleList: [...people.values()].sort((a, b) => b.n - a.n).slice(0, 5),
     words: topN(new Map([...words].filter(([w]) => !STOP.has(w))), 10, (k, v) => ({ w: k, n: v })),
     laughs, tags: topN(tags, 5, (k, v) => ({ t: k, n: v })), emojis: topN(emo, 5, (k, v) => ({ e: k, n: v })), media,
-    likesGiven: { year: likesY, total: likesAll, has: found.likes.length > 0 }, dm, tw
+    likesGiven: { year: likesY, total: likesAll, has: found.likes.length > 0 }, tw
   };
 }
 
@@ -670,13 +654,9 @@ function slides(R) {
     ${R.tags.length ? `<p class="sec">자주 쓴 해시태그</p><div class="chips">${R.tags.map(t => `<span>${esc(t.t)}<small>${fmt(t.n)}</small></span>`).join('')}</div>` : ''}`));
   if (R.likesGiven.has) out.push(S('#FFD23F', '#0F1419', `<p class="k">내가 누른 좋아요</p>${hero(R.likesGiven.year)}<h2>개의 올해 트윗에<br>좋아요를 눌렀어요</h2><div class="grow"></div>
     <p class="t">지금까지 남아 있는 좋아요는 모두 ${fmt(R.likesGiven.total)}개예요.</p><p class="note">아카이브에는 좋아요를 누른 날짜가 없어서, ${YEAR}년에 올라온 트윗 중 내가 좋아요를 누른 것을 셌습니다.</p>`));
-  if (R.dm && (R.dm.sent + R.dm.recv)) { const d = R.dm;
-    out.push(S('#0F1419', '#fff', `<p class="k">DM</p>${hero(d.sent + d.recv)}<h2>개의 메시지를 주고받았어요</h2><p class="t">보낸 메시지 ${fmt(d.sent)}개, 받은 메시지 ${fmt(d.recv)}개${d.groupConvs ? ` · 그룹 대화 ${fmt(d.groupConvs)}곳` : ''}</p><div class="grow"></div>
-      ${d.top.length ? `<p class="sec">가장 많이 대화한 상대</p><ol class="rank">${d.top.map((p, i) => `<li><i>${i + 1}</i><span>${p.h ? `<a href="https://x.com/${encodeURIComponent(p.h)}" target="_blank" rel="noopener">@${esc(p.h)}</a>` : `<a href="https://x.com/i/user/${esc(p.id)}" target="_blank" rel="noopener">이름 모를 계정</a>`}</span><em>${fmt(p.n)}개</em></li>`).join('')}</ol>` : ''}
-      <p class="note">1:1 대화 기준 순위입니다. 메시지 내용은 읽지 않았습니다. 아카이브에 이름이 없는 상대는 누르면 X에서 확인할 수 있습니다.</p>`)); }
   out.push(S('#1D9BF0', '#fff', `<p class="k">${YEAR}년 요약</p><h2>나의 ${YEAR} 트위터</h2><img class="card-img" id="cardImg" alt="요약 카드 이미지">
     <div class="endbtns"><button class="btn light" type="button" data-act="save">이미지 저장</button>${R.tw ? '<button class="btn crim" type="button" data-act="theater">연뮤덕 정산 이어서 보기</button>' : ''}<button class="btn dark" type="button" data-act="restart">처음부터</button><button class="btn dark" type="button" data-act="home">처음 화면</button></div>
-    <p class="note" data-note>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요. DM 정보는 카드에 넣지 않았습니다.</p>`));
+    <p class="note" data-note>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요.</p>`));
   if (R.tw) out.push(S('#8A1530', '#fff', `<p class="k">이어서</p><h2>이제 연뮤덕 정산을<br>시작합니다</h2><p class="t">올해 트윗에서 찾은 작품과 배우를 한 번 확인한 뒤, 정산 결과를 보여 드릴게요.</p><div class="grow"></div>
     <div class="ticket"><div class="main"><small>관람권 · ${esc('@' + (R.me.handle || ''))}</small><b>${YEAR}<br>연뮤덕 정산</b><small>작품 · 배우 · 대극장/소극장</small></div><div class="stub"><span>입장</span><b>→</b><span>확인 단계</span></div></div>
     <div class="endbtns" style="margin-top:3cqh"><button class="btn light" type="button" data-act="theater">작품·배우 확인하기</button></div>`, 'T'));
@@ -1027,7 +1007,7 @@ function sampleRecap() {
     words: [['고양이', 214], ['커피', 180], ['퇴근', 162], ['주말', 141], ['영화', 120], ['노래', 104], ['내일', 98], ['사람들', 87], ['출근', 80], ['날씨', 71]].map(([w, n]) => ({ w, n })), laughs: 23810,
     tags: [['#독서', 41], ['#오늘의하늘', 33], ['#고양이', 25]].map(([t, n]) => ({ t, n })), emojis: [['😭', 640], ['🥹', 402], ['🔥', 188], ['☕', 120], ['🐈', 98]].map(([e, n]) => ({ e, n })), media: { photo: 388, video: 41, gif: 19 },
     likesGiven: { year: 12930, total: 48211, has: true },
-    dm: { sent: 3120, recv: 3584, groupMsgs: 1402, groupConvs: 4, top: [{ id: '1', h: 'friend_one', n: 1840 }, { id: '2', h: 'night_owl', n: 922 }, { id: '3', h: null, n: 410 }, { id: '4', h: 'book_club', n: 233 }, { id: '5', h: 'cat_person', n: 120 }] }, tw };
+    tw };
 }
 $('#demo').onclick = () => openRecap(sampleRecap());
 $('#demoT').onclick = () => startTheater(sampleRecap());
