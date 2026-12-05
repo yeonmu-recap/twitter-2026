@@ -857,12 +857,19 @@ function countUp(sl) {
     requestAnimationFrame(step);
   }
 }
+// anonymous usage counts (GoatCounter, GitHub Pages copy only): event name only, once per page visit, never for the samples
+const SENT = new Set();
+function countEvent(name, title) {
+  if (!R || R.sample || SENT.has(name)) return; SENT.add(name);
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title, event: true }); } catch {}
+}
 function setIdx(i) {
   const n = track.children.length; i = Math.max(0, Math.min(n - 1, i));
   const changed = i !== idx; idx = i; if (changed) closeSheet();
   [...$('#bars').children].forEach((b, j) => b.classList.toggle('done', j <= i));
   $('#prev').disabled = i === 0; $('#next').disabled = i === n - 1;
   if (changed) countUp(track.children[i]);
+  if (track.children[i] && track.children[i].querySelector('#cardImg')) countEvent(mode === 'theater' ? 'theater-finished' : 'recap-finished', mode === 'theater' ? '연뮤덕 정산 끝까지 봄' : 'Recap 끝까지 봄');
 }
 const go = i => track.scrollTo({ left: Math.max(0, Math.min(track.children.length - 1, i)) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
 async function openStory(html, opts) {
@@ -927,6 +934,7 @@ let SCAN = null, ST = { customShows: [], customActors: [], over: {} }, LIMIT = {
 async function startTheater(rec) {
   R = rec;
   if (!R.tw) { closeAll(); status('연뮤덕 정산에는 트윗 글이 필요합니다. 아카이브를 한 번 더 올려 주세요.', true); return; }
+  countEvent('theater-opened', '연뮤덕 정산 열기');
   const saved = R.sample ? null : await DB.get('theater');
   ST = saved && saved.handle === R.me.handle ? saved : { handle: R.me.handle, customShows: [], customActors: [], over: {} };
   story.hidden = true; $('#rv').hidden = false; $('#rvLead').textContent = '트윗에서 작품과 배우를 찾는 중…'; document.body.style.overflow = 'hidden';
