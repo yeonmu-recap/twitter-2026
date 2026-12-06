@@ -778,8 +778,8 @@ const TOP_N = 30;
 const shownList = list => list.filter((s, i) => i < TOP_N || s.src === 'custom');
 function theaterResult(scan, over) {
   const pick = (list, isShow) => list.map(s => { const o = over[s.key] || {}; return { ...s, on: o.on ?? true, g: o.g || s.g, s: o.s || s.s }; }).filter(s => s.on);
-  const hit = new Set(); pick(scan.shows).concat(pick(scan.actors)).forEach(s => s.tws.forEach(i => hit.add(i)));
-  return { shows: pick(shownList(scan.shows), true), actors: pick(shownList(scan.actors)), hit };
+  const allS = pick(scan.shows), allA = pick(scan.actors), hit = new Set(); allS.concat(allA).forEach(s => s.tws.forEach(i => hit.add(i)));
+  return { shows: pick(shownList(scan.shows), true), actors: pick(shownList(scan.actors)), hit, nShows: allS.length, nActors: allA.length };
 }
 function theaterSlides(R, T) {
   const tw = R.tw, own = tw.length, n = T.hit.size, pct = own ? n / own * 100 : 0;
@@ -1102,7 +1102,7 @@ function showReview() {
   $('#rvActors').innerHTML = ac.map(s => rowHTML(s, false)).join('') || '<p class="hint" style="padding:12px 0">찾은 배우가 없어요.</p>';
   updSum();
 }
-function updSum() { const T = theaterResult(SCAN, ST.over); $('#rvSum').textContent = `작품 ${T.shows.length}개 · 배우 ${T.actors.length}명 · 연뮤 트윗 ${fmt(T.hit.size)}개`; }
+function updSum() { const T = theaterResult(SCAN, ST.over); $('#rvSum').textContent = `작품 ${fmt(T.nShows)}개 · 배우 ${fmt(T.nActors)}명 · 연뮤 트윗 ${fmt(T.hit.size)}개`; }
 const findItem = k => SCAN.shows.find(s => s.key === k) || SCAN.actors.find(s => s.key === k);
 for (const id of ['#rvShows', '#rvActors']) {
   $(id).addEventListener('change', e => {
