@@ -265,6 +265,21 @@ details.how li{margin:4px 0}
 .stats3>div{border-top:2px solid currentColor;padding-top:1cqh}
 .stats3 b{display:block;font:400 clamp(30px,11cqw,52px)/1.05 var(--disp)}
 .stats3>div>span{font-size:clamp(14px,4cqw,17px);font-weight:600;opacity:.85}
+.slide.firsts{padding-top:max(10cqh,58px);padding-bottom:4cqh}
+.slide.firsts h2{font-size:clamp(24px,7.6cqw,36px);margin-bottom:1.4cqh}
+.slide.firsts p.t{margin-bottom:.6cqh}
+.mfs{display:flex;flex-direction:column;gap:clamp(8px,2.3cqh,26px);margin:auto 0;padding-top:1.6cqh;position:relative}
+.mfs::before{content:"";position:absolute;left:29px;top:calc(1.6cqh + 20px);bottom:20px;border-left:2px dashed currentColor;opacity:.35}
+.mf{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:start;color:inherit;text-decoration:none;position:relative}
+.cal{width:58px;background:#fff;color:#0f1419;border-radius:10px;text-align:center;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.18);font-variant-numeric:tabular-nums}
+.cal b{display:block;background:#0f1419;color:#fff;font-size:12px;font-weight:700;padding:3px 0 2px}
+.cal strong{display:block;font:400 28px/1.1 var(--disp);padding-top:3px}
+.cal span{display:block;font-size:10px;color:#536471;padding:0 0 5px;white-space:nowrap}
+.mf p{margin:0;background:rgba(255,255,255,.2);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:clamp(14px,3.9cqw,16px);line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mf p em{font-style:normal;font-size:11px;font-weight:700;border:1.5px solid currentColor;border-radius:999px;padding:0 6px;margin-right:6px;vertical-align:1px;opacity:.85}
+a.mf:hover p,a.mf:focus-visible p{background:rgba(255,255,255,.32)}
+.mf.empty .cal{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor;opacity:.6}.mf.empty .cal b{background:transparent;color:inherit}.mf.empty .cal span{color:inherit}
+.mf.empty p{background:none;opacity:.7;padding-left:0;font-size:14px}
 .tw{background:#fff;color:#0f1419;border-radius:16px;padding:12px 14px;margin-bottom:1.4cqh;display:block;text-decoration:none;border:1px solid #e5e9ec}
 .tw .h{display:flex;justify-content:space-between;font-size:13px;color:#536471;margin-bottom:4px}.tw .h b{color:#0f1419;font-size:14px}
 .tw p{margin:0 0 8px;font-size:clamp(14px,3.9cqw,16px);line-height:1.45;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -490,7 +505,7 @@ async function analyze(found) {
   const months = Array(12).fill(0), heat = Array.from({ length: 7 }, () => Array(24).fill(0)), days = new Map();
   const people = new Map(), words = new Map(), tags = new Map(), emo = new Map(), media = { photo: 0, video: 0, gif: 0 };
   let likes = 0, rts = 0, own = 0, laughs = 0;
-  const top = [], tw = [], myLow = (me.handle || '').toLowerCase();
+  const top = [], tw = [], firsts = Array(12).fill(null), myLow = (me.handle || '').toLowerCase();
   for (const [ts, t] of tweets) {
     const d = new Date(ts); months[d.getMonth()]++; heat[d.getDay()][d.getHours()]++;
     const k = dayKey(ts); days.set(k, (days.get(k) || 0) + 1);
@@ -501,6 +516,7 @@ async function analyze(found) {
     else if ((t.entities?.urls || []).some(u => /(twitter|x)\.com\/[^/]+\/status\/\d+/i.test(u.expanded_url || ''))) C.quote++;
     else C.original++;
     own++;
+    if (!firsts[d.getMonth()]) firsts[d.getMonth()] = { id: t.id_str, ts, text: cleanText(t), kind: isReply ? '답글' : (t.entities?.urls || []).some(u => /(twitter|x)\.com\/[^/]+\/status\/\d+/i.test(u.expanded_url || '')) ? '인용' : '' };
     const fav = +t.favorite_count || 0, rtc = +t.retweet_count || 0; likes += fav; rts += rtc;
     top.push({ id: t.id_str, fav, rt: rtc, ts, t });
     tw.push({ id: t.id_str, ts, fav, rt: rtc, x: cleanText(t) });
@@ -547,7 +563,7 @@ async function analyze(found) {
     peopleList: [...people.values()].sort((a, b) => b.n - a.n).slice(0, 5),
     words: topN(new Map([...words].filter(([w]) => !STOP.has(w))), 10, (k, v) => ({ w: k, n: v })),
     laughs, tags: topN(tags, 5, (k, v) => ({ t: k, n: v })), emojis: topN(emo, 5, (k, v) => ({ e: k, n: v })), media,
-    likesGiven: { year: likesY, total: likesAll, has: found.likes.length > 0 }, tw
+    likesGiven: { year: likesY, total: likesAll, has: found.likes.length > 0 }, firsts, tw
   };
 }
 
@@ -665,6 +681,27 @@ const hero = (n, suf = '') => { const l = fmt(n).length + (suf ? 1 : 0); return 
 const S = (c, f, body, cls = '') => `<section class="slide ${cls}" style="--c:${c};--f:${f}">${body}</section>`;
 const twCard = (R, t, lbl) => `<a class="tw" href="https://x.com/${encodeURIComponent(R.me.handle || 'i')}/status/${esc(t.id)}" target="_blank" rel="noopener"><div class="h"><b>${esc(lbl)}</b><span>${md(t.ts)}</span></div><p>${esc(t.text ?? t.x)}</p><div class="m"><span style="color:#f91880">${HEART}${fmt(t.fav)}</span><span style="color:#00ba7c">${RTI}${fmt(t.rt)}</span></div></a>`;
 
+// 열두 달의 첫 트윗: 탁상 달력을 한 장씩 넘기듯, 넉 달씩 세 장
+const FIRST_PAGES = [['#FF8FB1', '#2A0F1A', '봄을 지나며'], ['#00A86B', '#fff', '여름을 지나며'], ['#7B61FF', '#fff', '가을과 겨울을 지나며']];
+const clock = t => { const d = new Date(t), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0'); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${m}`; };
+function firstSlides(R) {
+  const lastM = new Date(Math.min(R.end, R.gen) - 1).getMonth(), F = R.firsts, out = [];
+  const jan = F[0], early = jan && new Date(jan.ts).getDate() === 1 && new Date(jan.ts).getHours() === 0;
+  for (let pg = 0; pg < 3; pg++) {
+    const ms = [0, 1, 2, 3].map(i => pg * 4 + i).filter(m => m <= lastM);
+    if (!ms.length || !ms.some(m => F[m])) continue;
+    const [bg, fg, lead] = FIRST_PAGES[pg];
+    const items = ms.map(m => { const f = F[m];
+      const tile = `<div class="cal"><b>${m + 1}월</b>${f ? `<strong>${new Date(f.ts).getDate()}</strong><span>${clock(f.ts)}</span>` : '<strong>–</strong><span>&nbsp;</span>'}</div>`;
+      return f ? `<a class="mf" href="https://x.com/${encodeURIComponent(R.me.handle || 'i')}/status/${esc(f.id)}" target="_blank" rel="noopener">${tile}<p>${f.kind ? `<em>${f.kind}</em>` : ''}${esc(f.text)}</p></a>`
+        : `<div class="mf empty">${tile}<p>이 달엔 직접 쓴 트윗이 없었어요.</p></div>`; }).join('');
+    const head = pg === 0 ? `<h2>열두 달,<br>매달의 첫 트윗</h2>${jan ? `<p class="t">${early ? `새해가 되자마자 0시 ${new Date(jan.ts).getMinutes()}분에 첫 트윗을 남겼어요.` : `올해 첫 트윗은 ${md(jan.ts)} ${clock(jan.ts)}에 남겼어요.`}</p>` : ''}`
+      : `<h2>${ms[0] + 1}월부터 ${ms[ms.length - 1] + 1}월까지</h2>`;
+    out.push(S(bg, fg, `<p class="k">매달의 첫 트윗 ${pg + 1}/3 · ${lead}</p>${head}<div class="mfs">${items}</div>${pg === 0 ? '<p class="note">리트윗을 빼고, 그 달에 처음 직접 쓴 글입니다.</p>' : ''}`, 'firsts'));
+  }
+  return out;
+}
+
 function slides(R) {
   const out = [], C = R.counts, h = esc('@' + (R.me.handle || ''));
   out.push(S('#1D9BF0', '#fff', `<p class="k">${YEAR}년 1월 1일 – ${md(Math.min(R.end, R.gen) - 1)}</p><h2>${esc(R.me.name || '')}님의<br>${YEAR}년 트위터를<br>돌아볼 시간</h2><div class="grow"></div>
@@ -677,6 +714,7 @@ function slides(R) {
   const mm = Math.max(...R.months, 1), bm = R.months.indexOf(mm);
   out.push(S('#FFD23F', '#0F1419', `<p class="k">가장 바빴던 달</p><h2>${bm + 1}월에 ${fmt(mm)}개를 썼어요</h2><p class="t">${bm + 1}월의 당신은 1년 평균보다 ${(mm / Math.max(1, C.total / 12)).toFixed(1)}배 더 활발했어요.</p>
     <div class="months">${R.months.map((v, i) => `<div class="${i === bm ? 'top' : ''}"><b>${v ? fmt(v) : ''}</b><i style="height:${v / mm * 100}%"></i><span>${i + 1}</span></div>`).join('')}</div>`));
+  if (R.firsts) firstSlides(R).forEach(x => out.push(x));
   const hm = Math.max(...R.heat.flat(), 1);
   out.push(S('#0F1419', '#fff', `<p class="k">가장 활발한 시간</p><h2>${DOW[R.peakDow]}요일, ${hourLabel(R.peakHour)}</h2>
     <p class="t">${hourLabel(R.peakHour)} 무렵에만 ${fmt(R.hourTot[R.peakHour])}개를 썼어요. ${R.peakHour < 5 ? '잠은 언제 주무셨습니까?' : R.peakHour < 9 ? '아침형 트위터리안이시네요.' : R.peakHour < 18 ? '낮에 가장 활발한 트위터리안이에요.' : '하루를 트위터로 마무리하는 편이네요.'}</p>
@@ -1107,6 +1145,7 @@ function sampleRecap() {
     words: [['고양이', 214], ['커피', 180], ['퇴근', 162], ['주말', 141], ['영화', 120], ['노래', 104], ['내일', 98], ['사람들', 87], ['출근', 80], ['날씨', 71]].map(([w, n]) => ({ w, n })), laughs: 23810,
     tags: [['#독서', 41], ['#오늘의하늘', 33], ['#고양이', 25]].map(([t, n]) => ({ t, n })), emojis: [['😭', 640], ['🥹', 402], ['🔥', 188], ['☕', 120], ['🐈', 98]].map(([e, n]) => ({ e, n })), media: { photo: 388, video: 41, gif: 19 },
     likesGiven: { year: 12930, total: 48211, has: true },
+    firsts: [[1, 0, 2, '새해 복 많이 받으세요! 올해는 트위터 덜 하기가 목표'], [1, 9, 14, '2월 시작부터 지각할 뻔했다 버스 기사님 감사합니다'], [1, 7, 48, '3월이다 봄옷 꺼내야지'], [2, 23, 30, '벚꽃 보러 가고 싶은데 비 온대 ㅠㅠ'], [1, 12, 5, '점심 메뉴 추천받습니다'], [3, 8, 20, '6월 첫 출근길 벌써 덥다'], [1, 0, 41, '7월 기념으로 수박 한 통 삼'], [2, 19, 3, '휴가 계획 세우는 중'], [1, 21, 17, '선선해져서 산책하기 좋다'], [4, 10, 2, '고양이가 이불 속에서 안 나옴'], [1, 8, 30, '11월에도 열심히 살아보자']].map(([d, h, mi, text], m) => ({ id: String(2e18 + m), ts: new Date(YEAR, m, d, h, mi).getTime(), text, kind: m === 4 ? '답글' : '' })).concat([null]),
     tw };
 }
 $('#demo').onclick = () => openRecap(sampleRecap());
