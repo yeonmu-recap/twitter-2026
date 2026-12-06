@@ -84,7 +84,7 @@ details.how li{margin:4px 0}
 <main class="home" id="home">
   <div>
     <h1>나의 2026년 트위터, 한 장씩 넘겨보기</h1>
-    <p class="lead">X(트위터)에서 받은 내 데이터 아카이브를 올리면 올해 얼마나 썼는지, 언제 가장 활발했는지, 누구와 가장 많이 이야기했는지 스토리로 보여드립니다. 비공개 계정도 아카이브만 업로드하면 문제 없이 정산을 볼 수 있습니다.</p>
+    <p class="lead">트위터(X)에서 받은 내 데이터 아카이브를 올리면 올해 얼마나 썼는지, 언제 가장 활발했는지, 누구와 가장 많이 이야기했는지 스토리로 보여드립니다. 비공개 계정도 아카이브만 업로드하면 문제 없이 정산을 볼 수 있습니다.</p>
     <div class="howto">
       <p class="howto-t">아카이브 받는 방법</p>
       <ol>
@@ -782,7 +782,7 @@ async function drawCard(R) {
   x.fillStyle = '#1D9BF0'; font(400, 58, D); x.fillText(fit(R.words.slice(0, 4).map(w => w.w).join(' · ') || '-', 840), 120, 1572);
   x.fillStyle = '#536471'; font(600, 34, SANS); x.fillText('가장 많이 이야기한 사람', 120, 1655);
   x.fillStyle = '#0F1419'; font(800, 54, SANS); x.fillText(fit(R.peopleList[0] ? '@' + R.peopleList[0].h : '-', 840), 120, 1728);
-  x.fillStyle = 'rgba(255,255,255,.85)'; font(600, 30, SANS); x.fillText('트위터 아카이브로 내 브라우저에서 만든 Recap · X(트위터) 비공식', 82, 1860);
+  x.fillStyle = 'rgba(255,255,255,.85)'; font(600, 30, SANS); x.fillText('트위터 아카이브로 내 브라우저에서 만든 Recap · 트위터(X) 비공식', 82, 1860);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 async function drawTicket(R, T) {
@@ -842,7 +842,7 @@ async function drawTicket(R, T) {
   let seed = [...(R.me.handle || 'x')].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7);
   const bTop = pTop + 28, bH = pBot - pTop - 56;
   for (let bx = Rr - 280; bx < Rr; ) { seed = seed * 1103515245 + 12345 >>> 0; const w = 3 + seed % 9; x.fillStyle = '#fff'; x.fillRect(bx, bTop, Math.min(w, Rr - bx), bH); bx += w + 4 + (seed >> 8) % 8; }
-  x.fillStyle = 'rgba(255,255,255,.85)'; font(600, 26, SANS); x.fillText('트윗에 적은 작품·배우 이름을 센 정산 · 내 브라우저에서 만듦 · X(트위터) 비공식', 80, 1848);
+  x.fillStyle = 'rgba(255,255,255,.85)'; font(600, 26, SANS); x.fillText('트윗에 적은 작품·배우 이름을 센 정산 · 내 브라우저에서 만듦 · 트위터(X) 비공식', 80, 1848);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 
