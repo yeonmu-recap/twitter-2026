@@ -181,6 +181,15 @@ details.how li{margin:4px 0}
 .row .exs p{margin:0;font-size:14px;background:var(--panel);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
 .row .exs mark{background:#ffd9e3;color:#1E0B12;border-radius:3px;padding:0 2px}
 .row.off .nm,.row.off .ct{opacity:.45}
+.row .ct small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.row .ex[aria-expanded=true]{color:var(--crim)}
+.row .nk{grid-column:2/4;display:grid;gap:8px;padding:10px;border-radius:12px;background:var(--panel)}
+.row .nk[hidden]{display:none}
+.nkf{display:flex;gap:8px}.nkf input{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px}.nkf .btn{min-height:40px;padding:0 14px;font-size:14px}
+.row .nk .hint{margin:0;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:700;padding:2px 4px 2px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
+.chip button{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;min-width:28px;min-height:28px;cursor:pointer}
 .more{margin-top:10px}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:14px;border-radius:14px;background:var(--panel)}
 .add input,.add select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;flex:1 1 160px}
@@ -200,10 +209,10 @@ details.how li{margin:4px 0}
     <button class="btn ghost more" type="button" id="moreShows" hidden>더 보기</button>
     <form class="add" id="addShow"><input id="asT" placeholder="빠진 작품 이름" required><input id="asA" placeholder="다른 이름·줄임말 (쉼표로 구분)"><select id="asG"><option value="M">뮤지컬</option><option value="P">연극</option></select><select id="asS"><option value="S">소극장</option><option value="L">대극장</option></select><button class="btn crim" type="submit">작품 추가</button></form>
     <h3>배우</h3>
-    <p class="hint">‘○○ 배우’처럼 쓴 이름도 찾아 두었어요. 성 없이 이름만 쓴 경우는 사전에 있는 배우와 맞춰 합쳤습니다. 동명이인은 구분할 수 없어서 같은 이름은 한 사람으로 합쳐 셉니다.</p>
+    <p class="hint">‘○○ 배우’처럼 쓴 이름도 찾아 두었어요. 성 없이 이름만 쓴 경우는 사전에 있는 배우와 맞춰 합쳤습니다. 동명이인은 구분할 수 없어서 같은 이름은 한 사람으로 합쳐 셉니다. ‘별명’을 눌러 배우를 부르는 별명을 넣으면 그 별명으로 쓴 횟수도 합쳐 셉니다.</p>
     <div class="rows" id="rvActors"></div>
     <button class="btn ghost more" type="button" id="moreActors" hidden>더 보기</button>
-    <form class="add" id="addActor"><input id="aaN" placeholder="빠진 배우 이름" required><button class="btn crim" type="submit">배우 추가</button></form>
+    <form class="add" id="addActor"><input id="aaN" placeholder="빠진 배우 이름" required><input id="aaA" placeholder="별명 (쉼표로 구분, 선택)"><button class="btn crim" type="submit">배우 추가</button></form>
   </div>
 </section>
 <div class="rvbar" id="rvBar" hidden><span id="rvSum"></span><button class="btn crim" type="button" id="rvGo">정산 보기</button></div>
@@ -587,7 +596,7 @@ function buildMatchers(items) {
   // items: [{key, names:[{s, amb}]}]
   return items.map(it => {
     const seen = new Set(), al = [];
-    for (const { s, amb } of it.names) { const k = normKey(s); if (!k || seen.has(k)) continue; seen.add(k); al.push({ ...makeRe(s), amb }); }
+    for (const { s, amb, nick } of it.names) { const k = normKey(s); if (!k || seen.has(k)) continue; seen.add(k); al.push({ ...makeRe(s), amb, nick: !!nick }); }
     return { key: it.key, al };
   });
 }
@@ -629,6 +638,9 @@ function scanTheater(tw, st) {
   for (const [k, o] of disc.shows) if (o.n >= 2 && !dictKeys.has(k) && k.length >= 2) showItems.push({ key: 'd:' + k, t: o.t, g: o.g || 'X', s: 'X', v: '트윗에서 발견', src: 'found', names: [{ s: o.t, amb: true }] });
   const actorItems = DICT.actors.map(a => ({ key: 'a:' + a.n, t: a.n, src: 'dict', names: [{ s: a.n, amb: a.amb }] }));
   for (const n of st.customActors) actorItems.push({ key: 'a:' + n, t: n, src: 'custom', names: [{ s: n, amb: false }] });
+  // 직접 넣은 별명: 그 배우 이름으로 항상 셈
+  const nicks = st.nick || {};
+  const withNick = it => { for (const x of nicks[it.t] || []) it.names.push({ s: x, amb: false, nick: true }); return it; };
   const extra = new Map();
   for (const [k, o] of disc.actors) {
     if (o.full) { extra.set('a:' + o.full, o); continue; }
@@ -637,8 +649,9 @@ function scanTheater(tw, st) {
     for (const t of texts) { const mm = t.match(re); if (mm) all += mm.length; }
     if (o.n / Math.max(1, all) >= 0.02) actorItems.push({ key: 'a:' + o.nm, t: o.nm, src: 'found', names: [{ s: o.nm, amb: true }] });
   }
+  actorItems.forEach(withNick);
   const run = (items, giveExtra) => {
-    const M = buildMatchers(items), stat = new Map(items.map(it => [it.key, { ...it, n: 0, tws: [], ex: [], spans: {} }]));
+    const M = buildMatchers(items), stat = new Map(items.map(it => [it.key, { ...it, n: 0, nn: 0, tws: [], ex: [], spans: {} }]));
     texts.forEach((t, i) => {
       const hits = [];
       for (const m of M) for (const a of m.al) {
@@ -648,7 +661,7 @@ function scanTheater(tw, st) {
           const s0 = r.index, e0 = s0 + r[0].length;
           const marked = MARK_BEFORE.test(t.slice(Math.max(0, s0 - 4), s0)) || MARK_AFTER.test(t.slice(e0, e0 + 1));
           if (a.amb === 'strict' ? !marked : a.amb && !ctx[i] && !marked) continue;
-          hits.push([s0, e0, m.key]);
+          hits.push([s0, e0, m.key, a.nick]);
           if (r[0].length === 0) a.re.lastIndex++;
         }
       }
@@ -656,7 +669,7 @@ function scanTheater(tw, st) {
       const used = [];
       for (const h of hits) {
         if (used.some(u => h[0] < u[1] && u[0] < h[1])) continue;
-        used.push(h); const s = stat.get(h[2]); s.n++; (s.spans[i] ||= []).push([h[0], h[1]]);
+        used.push(h); const s = stat.get(h[2]); s.n++; if (h[3]) s.nn++; (s.spans[i] ||= []).push([h[0], h[1]]);
         if (s.tws[s.tws.length - 1] !== i) { s.tws.push(i); if (s.ex.length < 3) s.ex.push([i, h[0], h[1]]); }
       }
     });
@@ -1032,7 +1045,8 @@ async function startTheater(rec) {
   if (!R.tw) { closeAll(); status('연뮤덕 정산에는 트윗 글이 필요합니다. 아카이브를 한 번 더 올려 주세요.', true); return; }
   countEvent('theater-opened', '연뮤덕 정산 열기');
   const saved = R.sample ? null : await DB.get('theater');
-  ST = saved && saved.handle === R.me.handle ? saved : { handle: R.me.handle, customShows: [], customActors: [], over: {} };
+  ST = saved && saved.handle === R.me.handle ? saved : { handle: R.me.handle, customShows: [], customActors: [], over: {}, nick: {} };
+  ST.nick ||= {}; NK_OPEN = null;
   story.hidden = true; $('#rv').hidden = false; $('#rvLead').textContent = '트윗에서 작품과 배우를 찾는 중…'; document.body.style.overflow = 'hidden';
   await tick(); await tick();
   await loadDict();
@@ -1043,13 +1057,27 @@ async function startTheater(rec) {
 function exampleHTML(s) {
   return s.ex.map(([i, a, b]) => { const t = SCAN.texts[i]; const lo = Math.max(0, a - 40), hi = Math.min(t.length, b + 60); return `<p>${lo ? '…' : ''}${esc(t.slice(lo, a))}<mark>${esc(t.slice(a, b))}</mark>${esc(t.slice(b, hi))}${hi < t.length ? '…' : ''}</p>`; }).join('') || '<p>이름만 부른 ‘○○ 배우’ 표현으로 찾았습니다.</p>';
 }
+let NK_OPEN = null; // 별명 칸이 열려 있는 배우
+function nickHTML(name) {
+  const list = (ST.nick && ST.nick[name]) || [];
+  return `<div class="nk"${NK_OPEN === name ? '' : ' hidden'}><form class="nkf" data-nkf><input placeholder="별명 (쉼표로 구분)" aria-label="${esc(name)} 별명"><button class="btn crim" type="submit">추가</button></form>
+    ${list.length ? `<div class="chips">${list.map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-nkdel="${i}" aria-label="${esc(x)} 지우기">×</button></span>`).join('')}</div>` : '<p class="hint">트윗에서 이 별명이 나오면 모두 이 배우를 부른 것으로 셉니다.</p>'}</div>`;
+}
+function addNick(name, raw) {
+  ST.nick ||= {};
+  const cur = ST.nick[name] ||= [], seen = new Set([normKey(name), ...cur.map(normKey)]);
+  for (const x of raw.split(',').map(v => v.trim()).filter(Boolean)) { const k = normKey(x); if (k && !seen.has(k)) { seen.add(k); cur.push(x); } }
+  if (!cur.length) delete ST.nick[name];
+}
+function rescan() { persistST(); SCAN = scanTheater(R.tw, ST); showReview(); }
 function rowHTML(s, isShow) {
   const o = ST.over[s.key] || {}, on = o.on ?? true, g = o.g || s.g, sc = o.s || s.s;
   const tag = s.src === 'found' ? '<span class="tag new">트윗에서 발견</span>' : s.src === 'custom' ? '<span class="tag">직접 추가</span>' : '';
-  return `<div class="row${on ? '' : ' off'}" data-k="${esc(s.key)}"><input type="checkbox" ${on ? 'checked' : ''} aria-label="${esc(s.t)} 포함"><div class="nm">${esc(s.t)}${tag}${isShow && s.v && s.src === 'dict' ? `<small>${esc(s.v)}</small>` : ''}</div><div class="ct">${fmt(s.n)}회</div>
+  return `<div class="row${on ? '' : ' off'}" data-k="${esc(s.key)}"><input type="checkbox" ${on ? 'checked' : ''} aria-label="${esc(s.t)} 포함"><div class="nm">${esc(s.t)}${tag}${isShow && s.v && s.src === 'dict' ? `<small>${esc(s.v)}</small>` : ''}</div><div class="ct">${fmt(s.n)}회${!isShow && s.nn ? `<small>별명 ${fmt(s.nn)}회</small>` : ''}</div>
     <div class="ctl">${isShow ? `<select data-f="g" aria-label="장르"><option value="M"${g === 'M' ? ' selected' : ''}>뮤지컬</option><option value="P"${g === 'P' ? ' selected' : ''}>연극</option><option value="X"${g === 'X' ? ' selected' : ''}>장르 미정</option></select>
     <select data-f="s" aria-label="극장 규모"><option value="L"${sc === 'L' ? ' selected' : ''}>대극장</option><option value="S"${sc === 'S' ? ' selected' : ''}>소극장</option><option value="X"${sc === 'X' ? ' selected' : ''}>규모 미정</option></select>` : ''}
-    <button class="ex" type="button" data-ex>예시 트윗</button></div><div class="exs" hidden></div></div>`;
+    ${isShow ? '' : `<button class="ex" type="button" data-nk aria-expanded="${NK_OPEN === s.t}">별명${(ST.nick?.[s.t] || []).length ? ` ${ST.nick[s.t].length}` : ''}</button>`}<button class="ex" type="button" data-ex>예시 트윗</button></div>
+    ${isShow ? '' : nickHTML(s.t)}<div class="exs" hidden></div></div>`;
 }
 function showReview() {
   $('#rv').hidden = false; $('#rvBar').hidden = false; document.body.style.overflow = 'hidden';
@@ -1064,11 +1092,21 @@ function updSum() { const T = theaterResult(SCAN, ST.over); $('#rvSum').textCont
 const findItem = k => SCAN.shows.find(s => s.key === k) || SCAN.actors.find(s => s.key === k);
 for (const id of ['#rvShows', '#rvActors']) {
   $(id).addEventListener('change', e => {
-    const row = e.target.closest('.row'); if (!row) return; const k = row.dataset.k, o = ST.over[k] ||= {};
+    const row = e.target.closest('.row'); if (!row || e.target.closest('.nk')) return; const k = row.dataset.k, o = ST.over[k] ||= {};
     if (e.target.type === 'checkbox') { o.on = e.target.checked; row.classList.toggle('off', !o.on); } else o[e.target.dataset.f] = e.target.value;
     persistST(); updSum();
   });
+  $(id).addEventListener('submit', e => {
+    if (!e.target.matches('[data-nkf]')) return; e.preventDefault();
+    const name = findItem(e.target.closest('.row').dataset.k).t, v = e.target.querySelector('input').value;
+    if (!v.trim()) return; addNick(name, v); NK_OPEN = name; rescan();
+    const inp = document.querySelector(`#rvActors .row[data-k="${CSS.escape('a:' + name)}"] .nkf input`); if (inp) inp.focus();
+  });
   $(id).addEventListener('click', e => {
+    const nb = e.target.closest('[data-nk]');
+    if (nb) { const row = nb.closest('.row'), box = row.querySelector('.nk'), name = findItem(row.dataset.k).t; box.hidden = !box.hidden; nb.setAttribute('aria-expanded', !box.hidden); NK_OPEN = box.hidden ? null : name; if (!box.hidden) box.querySelector('input').focus(); return; }
+    const db = e.target.closest('[data-nkdel]');
+    if (db) { const name = findItem(db.closest('.row').dataset.k).t; ST.nick[name].splice(+db.dataset.nkdel, 1); if (!ST.nick[name].length) delete ST.nick[name]; NK_OPEN = name; rescan(); return; }
     const b = e.target.closest('[data-ex]'); if (!b) return; const row = b.closest('.row'), box = row.querySelector('.exs');
     if (box.hidden) box.innerHTML = exampleHTML(findItem(row.dataset.k)); box.hidden = !box.hidden; b.textContent = box.hidden ? '예시 트윗' : '예시 닫기';
   });
@@ -1083,7 +1121,9 @@ $('#addShow').addEventListener('submit', e => {
 });
 $('#addActor').addEventListener('submit', e => {
   e.preventDefault(); const n = $('#aaN').value.trim(); if (!n) return;
-  ST.customActors.push(n); $('#aaN').value = ''; persistST(); SCAN = scanTheater(R.tw, ST); showReview();
+  if (!DICT.actors.some(a => a.n === n) && !ST.customActors.includes(n)) ST.customActors.push(n);
+  if ($('#aaA').value.trim()) addNick(n, $('#aaA').value);
+  $('#aaN').value = ''; $('#aaA').value = ''; rescan();
 });
 $('#rvBack').onclick = closeAll;
 $('#rvGo').onclick = () => { TH = theaterResult(SCAN, ST.over); mode = 'theater'; openStory(theaterSlides(R, TH), { card: () => drawTicket(R, TH) }); };
