@@ -38,7 +38,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .btn{min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
-.btn.dark{background:#0f1419;color:#fff}.btn.light{background:#fff;color:#0f1419}.btn.crim{background:var(--crim);color:#fff}
+.btn.dark{background:#0f1419;color:#fff}.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}.btn.light{background:#fff;color:#0f1419}.btn.crim{background:var(--crim);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 .priv{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
 .priv li{display:flex;gap:10px;font-size:15px}
@@ -691,8 +691,8 @@ function slides(R) {
   if (R.likesGiven.has) out.push(S('#FFD23F', '#0F1419', `<p class="k">내가 누른 좋아요</p>${hero(R.likesGiven.year)}<h2>개의 올해 트윗에<br>좋아요를 눌렀어요</h2><div class="grow"></div>
     <p class="t">지금까지 남아 있는 좋아요는 모두 ${fmt(R.likesGiven.total)}개예요.</p><p class="note">아카이브에는 좋아요를 누른 날짜가 없어서, ${YEAR}년에 올라온 트윗 중 내가 좋아요를 누른 것을 셌습니다.</p>`));
   out.push(S('#1D9BF0', '#fff', `<p class="k">${YEAR}년 요약</p><h2>나의 ${YEAR} 트위터</h2><img class="card-img" id="cardImg" alt="요약 카드 이미지">
-    <div class="endbtns"><button class="btn light" type="button" data-act="save">이미지 저장</button>${R.tw ? '<button class="btn crim" type="button" data-act="theater">연뮤덕 정산 이어서 보기</button>' : ''}<button class="btn dark" type="button" data-act="restart">처음부터</button><button class="btn dark" type="button" data-act="home">처음 화면</button></div>
-    <p class="note" data-note>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요.</p>`));
+    <div class="endbtns">${R.tw ? '' : '<button class="btn light" type="button" data-act="share">트위터에 공유하기</button>'}<button class="btn ${R.tw ? 'light' : 'ghost'}" type="button" data-act="save">이미지 저장</button>${R.tw ? '<button class="btn crim" type="button" data-act="theater">연뮤덕 정산 이어서 보기</button>' : ''}<button class="btn dark" type="button" data-act="restart">처음부터</button><button class="btn dark" type="button" data-act="home">처음 화면</button></div>
+    <p class="note" data-note>${R.tw ? '연뮤덕 정산까지 마치면 두 장을 한 번에 트위터에 공유할 수 있어요.' : '저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요.'}</p>`));
   if (R.tw) out.push(S('#8A1530', '#fff', `<p class="k">이어서</p><h2>이제 연뮤덕 정산을<br>시작합니다</h2><p class="t">올해 트윗에서 찾은 작품과 배우를 한 번 확인한 뒤, 정산 결과를 보여 드릴게요.</p><div class="grow"></div>
     <div class="ticket"><div class="main"><small>관람권 · ${esc('@' + (R.me.handle || ''))}</small><b>${YEAR}<br>연뮤덕 정산</b><small>작품 · 배우 · 대극장/소극장</small></div><div class="stub"><span>입장</span><b>→</b><span>확인 단계</span></div></div>
     <div class="endbtns" style="margin-top:3cqh"><button class="btn light" type="button" data-act="theater">작품·배우 확인하기</button></div>`, 'T'));
@@ -743,7 +743,7 @@ function theaterSlides(R, T) {
     <p class="note">이름이 나온 횟수입니다. ‘○○ 배우’처럼 이름만 부른 경우도 합쳤습니다. 동명이인은 구분할 수 없어 한 사람으로 셉니다.</p>`, 'T'));
   if (best) out.push(S(CR, '#fff', `<p class="k">가장 반응 좋은 연뮤 트윗</p><h2>이 글이 가장 많이<br>사랑받았어요</h2><div class="grow"></div>${twCard(R, best, '좋아요 ' + fmt(best.fav))}`, 'T'));
   out.push(S(INK, '#fff', `<p class="k">${YEAR} 연뮤덕 정산</p><h2>관람권 발권 완료</h2><img class="card-img" id="cardImg" alt="연뮤덕 정산 티켓 이미지">
-    <div class="endbtns"><button class="btn light" type="button" data-act="save">이미지 저장</button><button class="btn crim" type="button" data-act="review">작품·배우 다시 고르기</button><button class="btn dark" type="button" data-act="home">처음 화면</button></div>
+    <div class="endbtns"><button class="btn light" type="button" data-act="share">트위터에 공유하기</button><button class="btn ghost" type="button" data-act="save">이미지 저장</button><button class="btn crim" type="button" data-act="review">작품·배우 다시 고르기</button><button class="btn dark" type="button" data-act="home">처음 화면</button></div>
     <p class="note" data-note>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요.</p>`, 'T'));
   return out;
 }
@@ -883,6 +883,8 @@ async function openStory(html, opts) {
   track.scrollLeft = 0; setIdx(0); countUp(track.children[0]); track.focus({ preventScroll: true });
   cardBlob = await opts.card();
   const img = $('#cardImg'); if (img && cardBlob) img.src = URL.createObjectURL(cardBlob);
+  if (mode === 'recap') recapBlob = cardBlob;
+  prepShare();
 }
 const openRecap = rec => { R = rec; mode = 'recap'; openStory(slides(R), { card: () => drawCard(R) }); };
 function closeAll() { closeSheet(); story.hidden = true; $('#rv').hidden = true; $('#rvBar').hidden = true; document.body.style.overflow = ''; }
@@ -890,7 +892,7 @@ let raf = 0;
 track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setIdx(Math.round(track.scrollLeft / track.clientWidth))); });
 track.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (b) { const a = b.dataset.act; if (a === 'show') { openSheet(+b.dataset.i); return; } if (a === 'restart') go(0); else if (a === 'home') closeAll(); else if (a === 'save') saveCard(b); else if (a === 'theater') startTheater(R); else if (a === 'review') { story.hidden = true; showReview(); } return; }
+  if (b) { const a = b.dataset.act; if (a === 'show') { openSheet(+b.dataset.i); return; } if (a === 'restart') go(0); else if (a === 'home') closeAll(); else if (a === 'save') saveCard(b); else if (a === 'share') shareTweet(); else if (a === 'theater') startTheater(R); else if (a === 'review') { story.hidden = true; showReview(); } return; }
   if (e.target.closest('a,button')) return;
   const r = track.getBoundingClientRect(); go(e.clientX - r.left < r.width * .3 ? idx - 1 : idx + 1);
 });
@@ -927,6 +929,47 @@ async function saveCard() {
     return;
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(cardBlob); a.download = name; document.body.append(a); a.click(); a.remove();
+}
+
+/* ---------- share to Twitter ---------- */
+const SITE_URL = 'https://yeonmu-recap.github.io/twitter-2026/';
+let recapBlob = null; // the Recap card, kept so the theater ticket can be shared together with it
+async function shareImages() {
+  if (mode !== 'theater') return [{ blob: cardBlob, name: `twitter-recap-${YEAR}.png` }];
+  if (!recapBlob) recapBlob = await drawCard(R);
+  return [{ blob: recapBlob, name: `twitter-recap-${YEAR}.png` }, { blob: cardBlob, name: `yeonmu-jeongsan-${YEAR}.png` }];
+}
+function shareText() {
+  return mode === 'theater'
+    ? `나의 ${YEAR} 트위터 Recap과 연뮤덕 정산\n${SITE_URL}\n#${YEAR}트위터리캡 #${YEAR}연뮤덕정산`
+    : `나의 ${YEAR} 트위터 Recap\n${SITE_URL}\n#${YEAR}트위터리캡`;
+}
+let SHARE = null; // images prepared ahead so the click can call navigator.share right away
+async function prepShare() { SHARE = null; if (!cardBlob) return; const imgs = await shareImages(); SHARE = { imgs, files: imgs.map(i => new File([i.blob], i.name, { type: 'image/png' })) }; }
+function shareTweet() {
+  const note = track.querySelector('[data-note]'), text = shareText();
+  if (!SHARE) { if (note) note.textContent = '이미지를 준비하는 중이에요. 잠시 후 다시 눌러 주세요.'; return; }
+  const { imgs, files } = SHARE;
+  if (navigator.canShare && navigator.share && navigator.canShare({ files, text })) {
+    // phones and some browsers: share sheet with the images attached (pick 트위터/X there)
+    navigator.share({ files, text }).then(() => countEvent('shared-' + mode, '트위터 공유')).catch(err => {
+      if (err && err.name === 'AbortError') return;
+      fallbackShare(imgs, text, note, true);
+    });
+    return;
+  }
+  // desktop: the post window cannot take images, so open it with the text and save the images to attach
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  fallbackShare(imgs, text, note, false);
+}
+async function fallbackShare(imgs, text, note, openPost) {
+  if (openPost) window.open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  for (const im of imgs) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(im.blob); a.download = im.name.replace('.png', `${R.me.handle ? '-' + R.me.handle : ''}.png`); document.body.append(a); a.click(); a.remove();
+    await new Promise(r => setTimeout(r, 400));
+  }
+  if (note) note.textContent = `트위터 글쓰기 창을 열고 이미지 ${imgs.length}장을 저장했어요. 저장한 이미지를 글에 첨부해 주세요.`;
+  countEvent('shared-' + mode, '트위터 공유');
 }
 
 /* ---------- 연뮤덕 정산 flow ---------- */
