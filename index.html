@@ -212,12 +212,10 @@ details.how li{margin:4px 0}
     <h3>작품</h3>
     <p class="hint">체크를 풀면 정산에서 빠져요. 장르와 극장 규모가 틀리면 바로 고칠 수 있어요. ~1,000석 이상 공연장을 대극장으로 분류했습니다.</p>
     <div class="rows" id="rvShows"></div>
-    <button class="btn ghost more" type="button" id="moreShows" hidden>더 보기</button>
     <form class="add" id="addShow"><input id="asT" placeholder="빠진 작품 이름" required><input id="asA" placeholder="다른 이름·줄임말 (쉼표로 구분)"><select id="asG"><option value="M">뮤지컬</option><option value="P">연극</option></select><select id="asS"><option value="S">소극장</option><option value="L">대극장</option></select><button class="btn crim" type="submit">작품 추가</button></form>
     <h3>배우</h3>
     <p class="hint">‘○○ 배우’처럼 쓴 이름도 찾아 두었어요. 성 없이 이름만 쓴 경우는 사전에 있는 배우와 맞춰 합쳤습니다. 동명이인은 구분할 수 없어서 같은 이름은 한 사람으로 합쳐 셉니다. ‘별명’을 눌러 배우를 부르는 별명을 넣으면 그 별명으로 쓴 횟수도 합쳐 셉니다.</p>
     <div class="rows" id="rvActors"></div>
-    <button class="btn ghost more" type="button" id="moreActors" hidden>더 보기</button>
     <form class="add" id="addActor"><input id="aaN" placeholder="빠진 배우 이름" required><input id="aaA" placeholder="별명 (쉼표로 구분, 선택)"><button class="btn crim" type="submit">배우 추가</button></form>
   </div>
 </section>
@@ -775,11 +773,13 @@ function slides(R) {
 
 /* ---------- 연뮤덕 정산 slides ---------- */
 const GN = { M: '뮤지컬', P: '연극', X: '장르 미정' }, SN = { L: '대극장', S: '소극장', X: '규모 미정' };
+// 확인 페이지와 정산 순위에는 많이 언급한 30개씩만 (직접 추가한 것은 항상), 나머지는 연뮤 트윗 수에만 포함
+const TOP_N = 30;
+const shownList = list => list.filter((s, i) => i < TOP_N || s.src === 'custom');
 function theaterResult(scan, over) {
   const pick = (list, isShow) => list.map(s => { const o = over[s.key] || {}; return { ...s, on: o.on ?? true, g: o.g || s.g, s: o.s || s.s }; }).filter(s => s.on);
-  const shows = pick(scan.shows, true), actors = pick(scan.actors);
-  const hit = new Set(); shows.concat(actors).forEach(s => s.tws.forEach(i => hit.add(i)));
-  return { shows, actors, hit };
+  const hit = new Set(); pick(scan.shows).concat(pick(scan.actors)).forEach(s => s.tws.forEach(i => hit.add(i)));
+  return { shows: pick(shownList(scan.shows), true), actors: pick(shownList(scan.actors)), hit };
 }
 function theaterSlides(R, T) {
   const tw = R.tw, own = tw.length, n = T.hit.size, pct = own ? n / own * 100 : 0;
@@ -1047,7 +1047,7 @@ async function fallbackShare(imgs, text, note, openPost) {
 }
 
 /* ---------- 연뮤덕 정산 flow ---------- */
-let SCAN = null, ST = { customShows: [], customActors: [], over: {} }, LIMIT = { s: 30, a: 30 };
+let SCAN = null, ST = { customShows: [], customActors: [], over: {} };
 async function startTheater(rec) {
   R = rec;
   if (!R.tw) { closeAll(); status('연뮤덕 정산에는 트윗 글이 필요합니다. 아카이브를 한 번 더 올려 주세요.', true); return; }
@@ -1060,7 +1060,6 @@ async function startTheater(rec) {
   await tick(); await tick();
   await loadDict();
   SCAN = scanTheater(R.tw, ST);
-  LIMIT = { s: 30, a: 30 };
   showReview();
 }
 function exampleHTML(s) {
@@ -1097,11 +1096,10 @@ function rowHTML(s, isShow) {
 }
 function showReview() {
   $('#rv').hidden = false; $('#rvBar').hidden = false; document.body.style.overflow = 'hidden';
-  const sh = SCAN.shows, ac = SCAN.actors;
-  $('#rvLead').textContent = sh.length || ac.length ? `올해 직접 쓴 트윗 ${fmt(R.tw.length)}개에서 작품 ${sh.length}개, 배우 ${ac.length}명을 찾았습니다. 일상어와 겹치는 이름은 공연 이야기를 하는 트윗에서만 셌습니다.` : `올해 직접 쓴 트윗 ${fmt(R.tw.length)}개에서 작품이나 배우를 찾지 못했습니다. 아래에서 직접 추가해 보세요.`;
-  $('#rvShows').innerHTML = sh.slice(0, LIMIT.s).map(s => rowHTML(s, true)).join('') || '<p class="hint" style="padding:12px 0">찾은 작품이 없어요.</p>';
-  $('#rvActors').innerHTML = ac.slice(0, LIMIT.a).map(s => rowHTML(s, false)).join('') || '<p class="hint" style="padding:12px 0">찾은 배우가 없어요.</p>';
-  $('#moreShows').hidden = sh.length <= LIMIT.s; $('#moreActors').hidden = ac.length <= LIMIT.a;
+  const sh = shownList(SCAN.shows), ac = shownList(SCAN.actors), all = SCAN.shows.length + SCAN.actors.length;
+  $('#rvLead').textContent = all ? `올해 직접 쓴 트윗 ${fmt(R.tw.length)}개에서 작품 ${SCAN.shows.length}개, 배우 ${SCAN.actors.length}명을 찾았습니다. 그중 가장 많이 언급한 ${TOP_N}개씩만 보여 드려요. 나머지도 연뮤 트윗 수에는 포함됩니다. 일상어와 겹치는 이름은 공연 이야기를 하는 트윗에서만 셌습니다.` : `올해 직접 쓴 트윗 ${fmt(R.tw.length)}개에서 작품이나 배우를 찾지 못했습니다. 아래에서 직접 추가해 보세요.`;
+  $('#rvShows').innerHTML = sh.map(s => rowHTML(s, true)).join('') || '<p class="hint" style="padding:12px 0">찾은 작품이 없어요.</p>';
+  $('#rvActors').innerHTML = ac.map(s => rowHTML(s, false)).join('') || '<p class="hint" style="padding:12px 0">찾은 배우가 없어요.</p>';
   updSum();
 }
 function updSum() { const T = theaterResult(SCAN, ST.over); $('#rvSum').textContent = `작품 ${T.shows.length}개 · 배우 ${T.actors.length}명 · 연뮤 트윗 ${fmt(T.hit.size)}개`; }
@@ -1127,8 +1125,6 @@ for (const id of ['#rvShows', '#rvActors']) {
     if (box.hidden) box.innerHTML = exampleHTML(findItem(row.dataset.k)); box.hidden = !box.hidden; b.textContent = box.hidden ? '예시 트윗' : '예시 닫기';
   });
 }
-$('#moreShows').onclick = () => { LIMIT.s += 40; showReview(); };
-$('#moreActors').onclick = () => { LIMIT.a += 40; showReview(); };
 const persistST = () => { if (!R.sample) DB.set('theater', ST); };
 $('#addShow').addEventListener('submit', e => {
   e.preventDefault(); const t = $('#asT').value.trim(); if (!t) return;
