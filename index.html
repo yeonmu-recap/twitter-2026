@@ -191,10 +191,11 @@ details.how li{margin:4px 0}
 .row .nk[hidden]{display:none}
 .nkf{display:flex;gap:8px}.nkf input{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px}.nkf .btn{min-height:40px;padding:0 14px;font-size:14px}
 .row .nk .hint{margin:0;font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
 .row .nk .hint.warn{color:light-dark(var(--crim),#ff9db6);font-weight:700}
-.chip{max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:700;padding:2px 4px 2px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
-.chip button{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;min-width:28px;min-height:28px;cursor:pointer}
+.nkchips{display:flex;flex-wrap:wrap;gap:6px 5px}
+.chip{max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:1px;font:500 13.5px/1.3 var(--sans);letter-spacing:-.01em;padding:4px 3px 4px 11px;border-radius:999px;background:color-mix(in srgb,var(--crim) 9%,var(--bg));color:light-dark(var(--crim),#ffb3c6);border:0}
+.chip button{display:inline-grid;place-items:center;border:0;background:none;color:inherit;opacity:.5;font:400 15px/1 var(--sans);width:22px;height:22px;border-radius:50%;cursor:pointer;padding:0}
+.chip button:hover,.chip button:focus-visible{opacity:1;background:color-mix(in srgb,var(--crim) 14%,transparent)}
 .more{margin-top:10px}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:14px;border-radius:14px;background:var(--panel)}
 .add input,.add select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;flex:1 1 160px}
@@ -1068,7 +1069,7 @@ function nickHTML(name) {
   const list = (ST.nick && ST.nick[name]) || [];
   const msg = NK_OPEN === name && NK_MSG ? `<p class="hint warn" role="status">${esc(NK_MSG)}</p>` : '';
   return `<div class="nk"${NK_OPEN === name ? '' : ' hidden'}><form class="nkf" data-nkf><input placeholder="별명 (쉼표로 구분)" aria-label="${esc(name)} 별명"><button class="btn crim" type="submit">추가</button></form>${msg}
-    ${list.length ? `<div class="chips">${list.map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-nkdel="${i}" aria-label="${esc(x)} 지우기">×</button></span>`).join('')}</div>` : `<p class="hint">트윗에서 이 별명이 나오면 모두 이 배우를 부른 것으로 셉니다. 별명 하나는 ${NICK_MAX}자까지 넣을 수 있어요.</p>`}</div>`;
+    ${list.length ? `<div class="nkchips">${list.map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-nkdel="${i}" aria-label="${esc(x)} 지우기">×</button></span>`).join('')}</div>` : `<p class="hint">트윗에서 이 별명이 나오면 모두 이 배우를 부른 것으로 셉니다. 별명 하나는 ${NICK_MAX}자까지 넣을 수 있어요.</p>`}</div>`;
 }
 const NICK_MAX = 20;
 let NK_MSG = '';
