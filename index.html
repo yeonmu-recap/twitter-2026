@@ -136,6 +136,10 @@ details.how li{margin:4px 0}
         <p>특정 작품이나 배우가 빠져 있다면 연뮤덕 정산 직전 페이지에서 입력해 따로 셀 수 있습니다. 작품 및 배우 데이터베이스에 추가를 원하실 경우 트위터 <a href="https://x.com/anto_yeonmu" target="_blank" rel="noopener">@anto_yeonmu</a>로 추가를 요청해 주시면 최대한 빨리 넣어보도록 할게요!</p>
       </details>
       <details class="how">
+        <summary>배우를 별명으로 부를 때가 많은데, 같이 셀 수 있나요?</summary>
+        <p>네. 연뮤덕 정산 직전 페이지에서 배우 이름 아래 ‘별명’을 눌러 별명을 넣으면, 그 별명으로 쓴 트윗도 그 배우를 부른 것으로 합쳐 셉니다. 쉼표로 구분해 여러 개를 넣을 수 있고, 별명 하나는 20자까지 넣을 수 있어요.</p>
+      </details>
+      <details class="how">
         <summary>트윗 수가 제가 아는 것과 달라요.</summary>
         <p>2026년에 쓴 트윗만 포함됩니다. 아카이브를 신청한 날 이후의 트윗이나 아카이브가 만들어진 시점 전에 삭제된 트윗은 포함되지 않습니다.</p>
       </details>
@@ -188,7 +192,8 @@ details.how li{margin:4px 0}
 .nkf{display:flex;gap:8px}.nkf input{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px}.nkf .btn{min-height:40px;padding:0 14px;font-size:14px}
 .row .nk .hint{margin:0;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:700;padding:2px 4px 2px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
+.row .nk .hint.warn{color:light-dark(var(--crim),#ff9db6);font-weight:700}
+.chip{max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:700;padding:2px 4px 2px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
 .chip button{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;min-width:28px;min-height:28px;cursor:pointer}
 .more{margin-top:10px}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:14px;border-radius:14px;background:var(--panel)}
@@ -1046,7 +1051,8 @@ async function startTheater(rec) {
   countEvent('theater-opened', '연뮤덕 정산 열기');
   const saved = R.sample ? null : await DB.get('theater');
   ST = saved && saved.handle === R.me.handle ? saved : { handle: R.me.handle, customShows: [], customActors: [], over: {}, nick: {} };
-  ST.nick ||= {}; NK_OPEN = null;
+  ST.nick ||= {}; NK_OPEN = null; NK_MSG = '';
+  for (const k in ST.nick) { ST.nick[k] = ST.nick[k].filter(x => [...x].length <= NICK_MAX); if (!ST.nick[k].length) delete ST.nick[k]; }
   story.hidden = true; $('#rv').hidden = false; $('#rvLead').textContent = '트윗에서 작품과 배우를 찾는 중…'; document.body.style.overflow = 'hidden';
   await tick(); await tick();
   await loadDict();
@@ -1060,14 +1066,21 @@ function exampleHTML(s) {
 let NK_OPEN = null; // 별명 칸이 열려 있는 배우
 function nickHTML(name) {
   const list = (ST.nick && ST.nick[name]) || [];
-  return `<div class="nk"${NK_OPEN === name ? '' : ' hidden'}><form class="nkf" data-nkf><input placeholder="별명 (쉼표로 구분)" aria-label="${esc(name)} 별명"><button class="btn crim" type="submit">추가</button></form>
-    ${list.length ? `<div class="chips">${list.map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-nkdel="${i}" aria-label="${esc(x)} 지우기">×</button></span>`).join('')}</div>` : '<p class="hint">트윗에서 이 별명이 나오면 모두 이 배우를 부른 것으로 셉니다.</p>'}</div>`;
+  const msg = NK_OPEN === name && NK_MSG ? `<p class="hint warn" role="status">${esc(NK_MSG)}</p>` : '';
+  return `<div class="nk"${NK_OPEN === name ? '' : ' hidden'}><form class="nkf" data-nkf><input placeholder="별명 (쉼표로 구분)" aria-label="${esc(name)} 별명"><button class="btn crim" type="submit">추가</button></form>${msg}
+    ${list.length ? `<div class="chips">${list.map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-nkdel="${i}" aria-label="${esc(x)} 지우기">×</button></span>`).join('')}</div>` : `<p class="hint">트윗에서 이 별명이 나오면 모두 이 배우를 부른 것으로 셉니다. 별명 하나는 ${NICK_MAX}자까지 넣을 수 있어요.</p>`}</div>`;
 }
+const NICK_MAX = 20;
+let NK_MSG = '';
 function addNick(name, raw) {
   ST.nick ||= {};
-  const cur = ST.nick[name] ||= [], seen = new Set([normKey(name), ...cur.map(normKey)]);
-  for (const x of raw.split(',').map(v => v.trim()).filter(Boolean)) { const k = normKey(x); if (k && !seen.has(k)) { seen.add(k); cur.push(x); } }
+  const cur = ST.nick[name] ||= [], seen = new Set([normKey(name), ...cur.map(normKey)]); let long = 0;
+  for (const x of raw.split(',').map(v => v.trim()).filter(Boolean)) {
+    if ([...x].length > NICK_MAX) { long++; continue; }
+    const k = normKey(x); if (k && !seen.has(k)) { seen.add(k); cur.push(x); }
+  }
   if (!cur.length) delete ST.nick[name];
+  NK_MSG = long ? `${NICK_MAX}자가 넘는 별명 ${long}개는 넣지 않았어요.` : '';
 }
 function rescan() { persistST(); SCAN = scanTheater(R.tw, ST); showReview(); }
 function rowHTML(s, isShow) {
@@ -1104,9 +1117,9 @@ for (const id of ['#rvShows', '#rvActors']) {
   });
   $(id).addEventListener('click', e => {
     const nb = e.target.closest('[data-nk]');
-    if (nb) { const row = nb.closest('.row'), box = row.querySelector('.nk'), name = findItem(row.dataset.k).t; box.hidden = !box.hidden; nb.setAttribute('aria-expanded', !box.hidden); NK_OPEN = box.hidden ? null : name; if (!box.hidden) box.querySelector('input').focus(); return; }
+    if (nb) { const row = nb.closest('.row'), box = row.querySelector('.nk'), name = findItem(row.dataset.k).t; NK_MSG = ''; box.querySelector('.warn')?.remove(); box.hidden = !box.hidden; nb.setAttribute('aria-expanded', !box.hidden); NK_OPEN = box.hidden ? null : name; if (!box.hidden) box.querySelector('input').focus(); return; }
     const db = e.target.closest('[data-nkdel]');
-    if (db) { const name = findItem(db.closest('.row').dataset.k).t; ST.nick[name].splice(+db.dataset.nkdel, 1); if (!ST.nick[name].length) delete ST.nick[name]; NK_OPEN = name; rescan(); return; }
+    if (db) { const name = findItem(db.closest('.row').dataset.k).t; ST.nick[name].splice(+db.dataset.nkdel, 1); if (!ST.nick[name].length) delete ST.nick[name]; NK_OPEN = name; NK_MSG = ''; rescan(); return; }
     const b = e.target.closest('[data-ex]'); if (!b) return; const row = b.closest('.row'), box = row.querySelector('.exs');
     if (box.hidden) box.innerHTML = exampleHTML(findItem(row.dataset.k)); box.hidden = !box.hidden; b.textContent = box.hidden ? '예시 트윗' : '예시 닫기';
   });
@@ -1123,7 +1136,7 @@ $('#addActor').addEventListener('submit', e => {
   e.preventDefault(); const n = $('#aaN').value.trim(); if (!n) return;
   if (!DICT.actors.some(a => a.n === n) && !ST.customActors.includes(n)) ST.customActors.push(n);
   if ($('#aaA').value.trim()) addNick(n, $('#aaA').value);
-  $('#aaN').value = ''; $('#aaA').value = ''; rescan();
+  $('#aaN').value = ''; $('#aaA').value = ''; const m = NK_MSG; NK_MSG = ''; rescan(); if (m) { NK_OPEN = n; NK_MSG = m; showReview(); }
 });
 $('#rvBack').onclick = closeAll;
 $('#rvGo').onclick = () => { TH = theaterResult(SCAN, ST.over); mode = 'theater'; openStory(theaterSlides(R, TH), { card: () => drawTicket(R, TH) }); };
